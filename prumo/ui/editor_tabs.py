@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QTabBar,
     QTabWidget,
     QToolButton,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -54,20 +55,28 @@ class EditorTabsWidget(QTabWidget):
         tab_bar.setUsesScrollButtons(True)
         tab_bar.setIconSize(QSize(15, 15))
         self.setTabBar(tab_bar)
+        self._style_scroll_buttons()
 
         self.setDocumentMode(True)
 
-        # '+' button on the right side of the tab bar (like Sublime Text)
-        self._new_tab_btn = QToolButton(self)
+        # '+' button on the right side of the tab bar, pinned flush to the bottom edge
+        corner = QWidget(self)
+        corner.setObjectName("TabCornerContainer")
+        corner.setStyleSheet("QWidget#TabCornerContainer { background: transparent; }")
+        corner_layout = QVBoxLayout(corner)
+        corner_layout.setContentsMargins(2, 0, 6, 0)
+        corner_layout.setSpacing(0)
+        corner_layout.addStretch(1)
+
+        self._new_tab_btn = QToolButton(corner)
         self._new_tab_btn.setObjectName("NewTabButton")
         self._new_tab_btn.setText("+")
         self._new_tab_btn.setToolTip("New File (Ctrl+N)")
         self._new_tab_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._new_tab_btn.setSizePolicy(
-            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
-        )
+        self._new_tab_btn.setFixedHeight(28)
         self._new_tab_btn.clicked.connect(self.new_tab_requested.emit)
-        self.setCornerWidget(self._new_tab_btn, Qt.Corner.TopRightCorner)
+        corner_layout.addWidget(self._new_tab_btn)
+        self.setCornerWidget(corner, Qt.Corner.TopRightCorner)
 
         self.currentChanged.connect(self._on_current_tab_changed)
 
@@ -181,12 +190,31 @@ class EditorTabsWidget(QTabWidget):
         if index != -1:
             self.close_tab_requested.emit(index)
 
+    def _style_scroll_buttons(self) -> None:
+        """Tag QTabBar's built-in left/right scroll buttons for segmented tab QSS styling."""
+        scroll_btns = [
+            btn
+            for btn in self.tabBar().findChildren(QToolButton)
+            if btn.objectName() != "TabCloseButton"
+        ]
+        for idx, btn in enumerate(scroll_btns[:2]):
+            if btn.arrowType() == Qt.ArrowType.LeftArrow or (
+                btn.arrowType() == Qt.ArrowType.NoArrow and idx == 0
+            ):
+                btn.setObjectName("TabScrollLeftButton")
+            else:
+                btn.setObjectName("TabScrollRightButton")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+
     def apply_palette(self, palette: ThemePalette) -> None:
         self._palette = palette
         for i in range(self.count()):
             editor = self.editor_at(i)
             if editor is not None:
                 editor.apply_palette(palette)
+        self._style_scroll_buttons()
         self._refresh_tab_icons()
 
     def set_bracket_colorization(self, enabled: bool) -> None:

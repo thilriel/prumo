@@ -88,7 +88,7 @@ class Document:
     @property
     def title(self) -> str:
         name = self.path.name if self.path else "untitled"
-        return f"• {name}" if self.is_modified else name
+        return f"●  {name}" if self.is_modified else name
 
     @property
     def language(self) -> str:

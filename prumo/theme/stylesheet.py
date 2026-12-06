@@ -88,18 +88,61 @@ def build_stylesheet(p: ThemePalette = DARK_PALETTE) -> str:
         color: {p.tab_active_text};
         font-weight: 500;
     }}
+    QTabBar#EditorTabBar::scroller {{
+        width: 64px;
+    }}
+    QTabBar#EditorTabBar QToolButton#TabScrollLeftButton,
+    QTabBar#EditorTabBar QToolButton#TabScrollRightButton {{
+        background-color: {p.tab_bar_bg};
+        color: {p.text_secondary};
+        border: 1px solid transparent;
+        border-bottom: none;
+        border-bottom-left-radius: 0px;
+        border-bottom-right-radius: 0px;
+        padding: 0px;
+    }}
+    QTabBar#EditorTabBar QToolButton#TabScrollLeftButton {{
+        border-top-left-radius: 6px;
+        border-top-right-radius: 0px;
+        margin: 14px 0px 0px 2px;
+    }}
+    QTabBar#EditorTabBar QToolButton#TabScrollRightButton {{
+        border-top-left-radius: 0px;
+        border-top-right-radius: 6px;
+        margin: 14px 4px 0px 0px;
+    }}
+    QTabBar#EditorTabBar QToolButton#TabScrollLeftButton:hover,
+    QTabBar#EditorTabBar QToolButton#TabScrollRightButton:hover {{
+        background-color: {p.tab_active_bg};
+        color: {p.tab_active_text};
+        border: 1px solid {p.sidebar_input_border};
+        border-bottom: none;
+    }}
+    QTabBar#EditorTabBar QToolButton#TabScrollLeftButton:disabled,
+    QTabBar#EditorTabBar QToolButton#TabScrollRightButton:disabled {{
+        background-color: {p.tab_bar_bg};
+        border-color: transparent;
+        color: {p.text_muted};
+    }}
     QToolButton#NewTabButton {{
         background-color: {p.tab_bar_bg};
-        color: {p.tab_inactive_text};
-        border: none;
+        color: {p.text_secondary};
+        border: 1px solid transparent;
+        border-bottom: none;
+        border-top-left-radius: 6px;
+        border-top-right-radius: 6px;
+        border-bottom-left-radius: 0px;
+        border-bottom-right-radius: 0px;
         margin: 0px;
-        padding: 4px 10px;
-        font-size: 16px;
+        padding: 0px 10px;
+        font-size: 15px;
         font-weight: 500;
     }}
     QToolButton#NewTabButton:hover {{
-        color: {p.text_primary};
-        background-color: {p.tab_inactive_hover};
+        background-color: {p.tab_active_bg};
+        color: {p.tab_active_text};
+        border: 1px solid {p.sidebar_input_border};
+        border-bottom: none;
     }}
     QToolButton#TabCloseButton {{
         background: transparent;

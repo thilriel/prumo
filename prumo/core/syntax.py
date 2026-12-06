@@ -177,7 +177,7 @@ class CodeSyntaxHighlighter(QSyntaxHighlighter):
         self._rules: list[tuple[QRegularExpression, QTextCharFormat]] = []
         self._block_comment_start: Optional[QRegularExpression] = None
         self._block_comment_end: Optional[QRegularExpression] = None
-        self._comment_fmt = _make_format(self._palette.syntax_comment, italic=True)
+        self._comment_fmt = _make_format(self._palette.syntax_comment, italic=False)
         self._build_rules()
 
     def set_language(self, language: str) -> None:
@@ -188,7 +188,7 @@ class CodeSyntaxHighlighter(QSyntaxHighlighter):
 
     def set_palette(self, palette: ThemePalette) -> None:
         self._palette = palette
-        self._comment_fmt = _make_format(self._palette.syntax_comment, italic=True)
+        self._comment_fmt = _make_format(self._palette.syntax_comment, italic=False)
         self._build_rules()
         self.rehighlight()
 

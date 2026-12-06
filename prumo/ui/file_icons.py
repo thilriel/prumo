@@ -161,9 +161,9 @@ def create_search_icon(color_hex: str = "#7b8794", size: int = 15) -> QIcon:
     return QIcon(pixmap)
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
 def create_chevron_pixmap(direction: str, color_hex: str = "#7b8794", size: int = 12) -> QPixmap:
-    """Draw a minimal chevron arrow ('right' or 'down') for tree branches."""
+    """Draw a minimal chevron arrow ('left', 'right', or 'down') for tree branches and tab scrollers."""
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.GlobalColor.transparent)
     p = QPainter(pixmap)
@@ -179,6 +179,9 @@ def create_chevron_pixmap(direction: str, color_hex: str = "#7b8794", size: int 
     if direction == "down":
         p.drawLine(QPointF(c - 3.2, c - 1.5), QPointF(c, c + 1.8))
         p.drawLine(QPointF(c, c + 1.8), QPointF(c + 3.2, c - 1.5))
+    elif direction == "left":
+        p.drawLine(QPointF(c + 1.5, c - 3.2), QPointF(c - 1.8, c))
+        p.drawLine(QPointF(c - 1.8, c), QPointF(c + 1.5, c + 3.2))
     else:
         p.drawLine(QPointF(c - 1.5, c - 3.2), QPointF(c + 1.8, c))
         p.drawLine(QPointF(c + 1.8, c), QPointF(c - 1.5, c + 3.2))
