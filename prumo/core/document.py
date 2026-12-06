@@ -83,7 +83,7 @@ class Document:
     line_ending: str = "LF"      # "LF", "CRLF", "CR"
     trim_trailing_whitespace: bool = False
     insert_final_newline: bool = False
-    disk_mtime_ns: Optional[int] = None
+    disk_signature: Optional[tuple[int, int, int]] = None  # (mtime_ns, size, ino)
 
     @property
     def title(self) -> str:

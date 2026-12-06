@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import QEvent, QFileSystemWatcher, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -110,7 +110,11 @@ class MainWindow(QMainWindow):
 
         self._connect_signals()
 
-        # Lightweight 1s timer to auto-reload unmodified tabs changed externally on disk
+        # Real-time OS file watcher (inotify/ReadDirectoryChanges) + 1s fallback poll
+        self._file_watcher = QFileSystemWatcher(self)
+        self._file_watcher.fileChanged.connect(self._on_watched_path_changed)
+        self._file_watcher.directoryChanged.connect(self._on_watched_path_changed)
+
         self._file_watch_timer = QTimer(self)
         self._file_watch_timer.setInterval(1000)
         self._file_watch_timer.timeout.connect(self._check_external_file_changes)
@@ -359,7 +363,8 @@ class MainWindow(QMainWindow):
 
         try:
             read_result = self._file_service.read_file(path)
-            mtime_ns = path.stat().st_mtime_ns
+            st = path.stat()
+            disk_sig = (st.st_mtime_ns, st.st_size, st.st_ino)
         except OSError as exc:
             QMessageBox.critical(
                 self,
@@ -372,7 +377,7 @@ class MainWindow(QMainWindow):
             path=path,
             encoding=read_result.encoding,
             line_ending=read_result.line_ending,
-            disk_mtime_ns=mtime_ns,
+            disk_signature=disk_sig,
         )
         cfg = resolve_file_config(path, project_root=self._project_panel.root_path)
         has_newlines = "\n" in read_result.content
@@ -397,6 +402,7 @@ class MainWindow(QMainWindow):
                 only_editor.doc_meta = meta
                 only_editor.load_content(read_result.content, path=path)
                 only_editor.update_indentation_settings()
+                self._sync_file_watcher()
                 self._on_active_editor_changed(only_editor)
                 return
 
@@ -405,6 +411,7 @@ class MainWindow(QMainWindow):
             content=read_result.content,
             document_meta=meta,
         )
+        self._sync_file_watcher()
 
     def save_current_file(self) -> bool:
         editor = self._tabs.current_editor()
@@ -461,10 +468,12 @@ class MainWindow(QMainWindow):
             )
             return False
         try:
-            editor.doc_meta.disk_mtime_ns = path.stat().st_mtime_ns
+            st = path.stat()
+            editor.doc_meta.disk_signature = (st.st_mtime_ns, st.st_size, st.st_ino)
         except OSError:
             pass
         editor.mark_saved(path)
+        self._sync_file_watcher()
         self._on_active_editor_changed(editor)
         self._project_panel.refresh_git_status()
         return True
@@ -501,6 +510,7 @@ class MainWindow(QMainWindow):
         self._tabs.force_close_tab(index)
         if self._tabs.count() == 0:
             self.new_file()
+        self._sync_file_watcher()
         return True
 
     def toggle_project_panel(self) -> None:
@@ -775,30 +785,61 @@ class MainWindow(QMainWindow):
         if len(sizes) >= 2 and sizes[1] >= 180:
             self._settings.project_panel_width = sizes[1]
 
+    def _sync_file_watcher(self) -> None:
+        """Keep QFileSystemWatcher synced with all open tab files and their parent dirs."""
+        desired_files: set[str] = set()
+        desired_dirs: set[str] = set()
+        for i in range(self._tabs.count()):
+            editor = self._tabs.editor_at(i)
+            if editor is None or editor.doc_meta.path is None:
+                continue
+            p = editor.doc_meta.path.resolve()
+            if p.is_file():
+                desired_files.add(str(p))
+            if p.parent.is_dir():
+                desired_dirs.add(str(p.parent))
+
+        watched_files = set(self._file_watcher.files())
+        watched_dirs = set(self._file_watcher.directories())
+
+        to_remove = list((watched_files - desired_files) | (watched_dirs - desired_dirs))
+        if to_remove:
+            self._file_watcher.removePaths(to_remove)
+
+        to_add = list((desired_files - watched_files) | (desired_dirs - watched_dirs))
+        if to_add:
+            self._file_watcher.addPaths(to_add)
+
+    def _on_watched_path_changed(self, _changed_path: str) -> None:
+        # Small delay lets atomic write+rename complete before reading
+        QTimer.singleShot(50, self._check_external_file_changes)
+
     def _check_external_file_changes(self) -> None:
         """Auto-reload open tabs that changed on disk if they have no unsaved local edits."""
-        if not self.isVisible():
-            return
         for i in range(self._tabs.count()):
             editor = self._tabs.editor_at(i)
             if editor is None or editor.doc_meta.path is None:
                 continue
             path = editor.doc_meta.path
             try:
-                current_mtime = path.stat().st_mtime_ns
+                st = path.stat()
+                current_sig = (st.st_mtime_ns, st.st_size, st.st_ino)
             except OSError:
                 continue
 
-            if editor.doc_meta.disk_mtime_ns is None:
-                editor.doc_meta.disk_mtime_ns = current_mtime
+            if editor.doc_meta.disk_signature is None:
+                editor.doc_meta.disk_signature = current_sig
                 continue
 
-            if current_mtime == editor.doc_meta.disk_mtime_ns:
+            if current_sig == editor.doc_meta.disk_signature:
                 continue
 
-            # File changed on disk: update mtime tracker, only reload if buffer is clean
-            editor.doc_meta.disk_mtime_ns = current_mtime
-            if editor.doc_meta.is_modified:
+            # File changed on disk: re-register watch (in case of atomic replace)
+            editor.doc_meta.disk_signature = current_sig
+            if str(path.resolve()) not in self._file_watcher.files():
+                self._file_watcher.addPath(str(path.resolve()))
+
+            if editor.doc_meta.is_modified or editor.document().isModified():
                 continue
 
             try:
@@ -815,7 +856,7 @@ class MainWindow(QMainWindow):
                     read_result.content,
                     encoding=read_result.encoding,
                     line_ending=read_result.line_ending,
-                    mtime_ns=current_mtime,
+                    disk_signature=current_sig,
                 )
                 if editor is self._tabs.current_editor():
                     self._on_active_editor_changed(editor)

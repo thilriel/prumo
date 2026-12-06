@@ -236,7 +236,7 @@ class CodeEditor(QPlainTextEdit):
         text: str,
         encoding: str,
         line_ending: str,
-        mtime_ns: Optional[int] = None,
+        disk_signature: Optional[tuple[int, int, int]] = None,
     ) -> None:
         """Reload externally updated file contents while preserving scroll and cursor position."""
         v_scroll = self.verticalScrollBar().value()
@@ -245,8 +245,8 @@ class CodeEditor(QPlainTextEdit):
 
         self.doc_meta.encoding = encoding
         self.doc_meta.line_ending = line_ending
-        if mtime_ns is not None:
-            self.doc_meta.disk_mtime_ns = mtime_ns
+        if disk_signature is not None:
+            self.doc_meta.disk_signature = disk_signature
 
         self.setPlainText(text)
         self.document().setModified(False)
