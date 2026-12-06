@@ -1,0 +1,43 @@
+{
+  "name": "Mariana Dark",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#24282e",
+    "menu_bg": "#262a30",
+    "menu_hover": "#363d46",
+    "sidebar_bg": "#23262b",
+    "sidebar_hover": "#2c3138",
+    "sidebar_selected": "#363c44",
+    "sidebar_input_bg": "#1a1d21",
+    "sidebar_input_border": "#333840",
+    "sidebar_divider": "#2e333a",
+    "editor_bg": "#303841",
+    "editor_active_line": "#3b444f",
+    "editor_selection": "#4e5a65",
+    "gutter_bg": "#303841",
+    "tab_bar_bg": "#16191d",
+    "tab_inactive_bg": "#16191d",
+    "tab_inactive_hover": "#21252b",
+    "tab_active_bg": "#303841",
+    "tab_active_text": "#eef2f7",
+    "tab_inactive_text": "#7e8590",
+    "status_bar_bg": "#2b3036",
+    "border": "#1c2024",
+    "text_primary": "#d8dee9",
+    "text_secondary": "#a6b2c0",
+    "text_muted": "#7b8794",
+    "gutter_text": "#7f8a96",
+    "gutter_active_text": "#d8dee9",
+    "accent": "#6699cc"
+  },
+  "syntax": {
+    "keyword": "#c594c5",
+    "string": "#99c794",
+    "comment": "#7f8a96",
+    "number": "#f9ae58",
+    "function": "#6699cc",
+    "type": "#5fb3b3",
+    "tag": "#ec5f67",
+    "attribute": "#c594c5"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "GitHub Dark",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#0d1117",
+    "menu_bg": "#161b22",
+    "menu_hover": "#21262d",
+    "sidebar_bg": "#161b22",
+    "sidebar_hover": "#1f242c",
+    "sidebar_selected": "#262c36",
+    "sidebar_input_bg": "#0d1117",
+    "sidebar_input_border": "#30363d",
+    "sidebar_divider": "#21262d",
+    "editor_bg": "#0d1117",
+    "editor_active_line": "#161b22",
+    "editor_selection": "#264f78",
+    "gutter_bg": "#0d1117",
+    "tab_bar_bg": "#010409",
+    "tab_inactive_bg": "#010409",
+    "tab_inactive_hover": "#12171e",
+    "tab_active_bg": "#0d1117",
+    "tab_active_text": "#f0f6fc",
+    "tab_inactive_text": "#7d8590",
+    "status_bar_bg": "#161b22",
+    "border": "#21262d",
+    "text_primary": "#e6edf3",
+    "text_secondary": "#9198a1",
+    "text_muted": "#6e7681",
+    "gutter_text": "#6e7681",
+    "gutter_active_text": "#e6edf3",
+    "accent": "#2f81f7"
+  },
+  "syntax": {
+    "keyword": "#ff7b72",
+    "string": "#a5d6ff",
+    "comment": "#8b949e",
+    "number": "#79c0ff",
+    "function": "#d2a8ff",
+    "type": "#ffa657",
+    "tag": "#7ee787",
+    "attribute": "#79c0ff"
+  }
+}

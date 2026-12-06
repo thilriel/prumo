@@ -1,0 +1,43 @@
+{
+  "name": "Atom One Dark",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#21252b",
+    "menu_bg": "#21252b",
+    "menu_hover": "#2c313a",
+    "sidebar_bg": "#21252b",
+    "sidebar_hover": "#2c313a",
+    "sidebar_selected": "#383e4a",
+    "sidebar_input_bg": "#1b1d23",
+    "sidebar_input_border": "#323842",
+    "sidebar_divider": "#2c313a",
+    "editor_bg": "#282c34",
+    "editor_active_line": "#2c313c",
+    "editor_selection": "#3e4451",
+    "gutter_bg": "#282c34",
+    "tab_bar_bg": "#181a1f",
+    "tab_inactive_bg": "#181a1f",
+    "tab_inactive_hover": "#21252b",
+    "tab_active_bg": "#282c34",
+    "tab_active_text": "#eef1f6",
+    "tab_inactive_text": "#7c8391",
+    "status_bar_bg": "#21252b",
+    "border": "#181a1f",
+    "text_primary": "#abb2bf",
+    "text_secondary": "#9da5b4",
+    "text_muted": "#636d83",
+    "gutter_text": "#636d83",
+    "gutter_active_text": "#abb2bf",
+    "accent": "#528bff"
+  },
+  "syntax": {
+    "keyword": "#c678dd",
+    "string": "#98c379",
+    "comment": "#5c6370",
+    "number": "#d19a66",
+    "function": "#61afef",
+    "type": "#e5c07b",
+    "tag": "#e06c75",
+    "attribute": "#d19a66"
+  }
+}

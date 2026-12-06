@@ -1,0 +1,247 @@
+"""Sublime-style tabbed editor container."""
+
+from __future__ import annotations
+
+import random
+from pathlib import Path
+from typing import Optional
+
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QSizePolicy,
+    QTabBar,
+    QTabWidget,
+    QToolButton,
+    QWidget,
+)
+
+from prumo.core.document import Document
+from prumo.theme import DARK_PALETTE, ThemePalette
+from prumo.ui.code_editor import CodeEditor
+from prumo.ui.file_icons import create_outline_icon
+
+
+class EditorTabsWidget(QTabWidget):
+    """Manages multiple CodeEditor tabs with Sublime-style tab bar and '+' button."""
+
+    active_editor_changed = Signal(object)  # CodeEditor | None
+    cursor_info_changed = Signal(int, int)
+    close_tab_requested = Signal(int)
+    new_tab_requested = Signal()
+    font_size_changed = Signal(int)
+
+    def __init__(
+        self,
+        palette: ThemePalette = DARK_PALETTE,
+        bracket_colorization: bool = True,
+        font_size: Optional[int] = None,
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName("EditorTabs")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._palette = palette
+        self._bracket_colorization = bracket_colorization
+        self._font_size = font_size if font_size is not None else self._palette.editor_font_size
+        self._bracket_seed_hue = random.random()
+
+        tab_bar = QTabBar(self)
+        tab_bar.setObjectName("EditorTabBar")
+        tab_bar.setExpanding(False)
+        tab_bar.setMovable(True)
+        tab_bar.setElideMode(Qt.TextElideMode.ElideRight)
+        tab_bar.setUsesScrollButtons(True)
+        tab_bar.setIconSize(QSize(15, 15))
+        self.setTabBar(tab_bar)
+
+        self.setDocumentMode(True)
+
+        # '+' button on the right side of the tab bar (like Sublime Text)
+        self._new_tab_btn = QToolButton(self)
+        self._new_tab_btn.setObjectName("NewTabButton")
+        self._new_tab_btn.setText("+")
+        self._new_tab_btn.setToolTip("New File (Ctrl+N)")
+        self._new_tab_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._new_tab_btn.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
+        )
+        self._new_tab_btn.clicked.connect(self.new_tab_requested.emit)
+        self.setCornerWidget(self._new_tab_btn, Qt.Corner.TopRightCorner)
+
+        self.currentChanged.connect(self._on_current_tab_changed)
+
+    def current_editor(self) -> Optional[CodeEditor]:
+        widget = self.currentWidget()
+        return widget if isinstance(widget, CodeEditor) else None
+
+    def editor_at(self, index: int) -> Optional[CodeEditor]:
+        widget = self.widget(index)
+        return widget if isinstance(widget, CodeEditor) else None
+
+    def find_tab_by_path(self, path: Path) -> int:
+        resolved = path.resolve()
+        for i in range(self.count()):
+            editor = self.editor_at(i)
+            if editor and editor.doc_meta.path and editor.doc_meta.path.resolve() == resolved:
+                return i
+        return -1
+
+    def add_editor_tab(
+        self,
+        path: Optional[Path] = None,
+        content: str = "",
+        document_meta: Optional[Document] = None,
+    ) -> CodeEditor:
+        meta = document_meta or Document(path=path)
+        if path is not None:
+            meta.path = path
+        editor = CodeEditor(
+            meta,
+            palette=self._palette,
+            bracket_colorization=self._bracket_colorization,
+            bracket_seed_hue=self._bracket_seed_hue,
+            font_size=self._font_size,
+            parent=self,
+        )
+        if content or path is not None:
+            editor.load_content(content, path=meta.path)
+        editor.update_indentation_settings()
+
+        index = self.addTab(editor, editor.doc_meta.title)
+        if path is not None:
+            self.setTabToolTip(index, str(path))
+
+        self._attach_close_button(index, editor)
+
+        editor.cursor_info_changed.connect(
+            lambda line, col, ed=editor: self._relay_cursor_info(ed, line, col)
+        )
+        editor.document_state_changed.connect(
+            lambda ed=editor: self._sync_tab_metadata(ed)
+        )
+        editor.font_size_delta_requested.connect(self.adjust_font_size)
+
+        self.setCurrentIndex(index)
+        self._refresh_tab_icons()
+        editor.setFocus()
+        return editor
+
+    def force_close_tab(self, index: int) -> None:
+        if 0 <= index < self.count():
+            widget = self.widget(index)
+            self.removeTab(index)
+            if widget is not None:
+                widget.deleteLater()
+
+    def update_paths_after_move(self, old_path: Path, new_path: Path) -> None:
+        old_resolved = old_path.resolve()
+        new_resolved = new_path.resolve()
+        for i in range(self.count()):
+            editor = self.editor_at(i)
+            if editor is None or editor.doc_meta.path is None:
+                continue
+            tab_path = editor.doc_meta.path.resolve()
+            if tab_path == old_resolved:
+                editor.set_file_path(new_resolved)
+            elif old_resolved in tab_path.parents:
+                rel = tab_path.relative_to(old_resolved)
+                editor.set_file_path(new_resolved / rel)
+
+    def close_tabs_for_deleted_path(self, deleted_path: Path) -> None:
+        deleted_resolved = deleted_path.resolve()
+        for i in range(self.count() - 1, -1, -1):
+            editor = self.editor_at(i)
+            if editor is None or editor.doc_meta.path is None:
+                continue
+            tab_path = editor.doc_meta.path.resolve()
+            if tab_path == deleted_resolved or deleted_resolved in tab_path.parents:
+                self.force_close_tab(i)
+
+    def _attach_close_button(self, index: int, editor: CodeEditor) -> None:
+        wrapper = QWidget(self.tabBar())
+        wrapper.setStyleSheet("background: transparent;")
+        layout = QHBoxLayout(wrapper)
+        layout.setContentsMargins(0, 4, 6, 0)
+        layout.setSpacing(0)
+
+        close_btn = QToolButton(wrapper)
+        close_btn.setObjectName("TabCloseButton")
+        close_btn.setText("×")
+        close_btn.setFixedSize(20, 20)
+        close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        close_btn.setToolTip("Close Tab (Ctrl+W)")
+        close_btn.clicked.connect(lambda _checked=False, ed=editor: self._request_close_for(ed))
+        layout.addWidget(close_btn, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        self.tabBar().setTabButton(index, QTabBar.ButtonPosition.RightSide, wrapper)
+
+    def _request_close_for(self, editor: CodeEditor) -> None:
+        index = self.indexOf(editor)
+        if index != -1:
+            self.close_tab_requested.emit(index)
+
+    def apply_palette(self, palette: ThemePalette) -> None:
+        self._palette = palette
+        for i in range(self.count()):
+            editor = self.editor_at(i)
+            if editor is not None:
+                editor.apply_palette(palette)
+        self._refresh_tab_icons()
+
+    def set_bracket_colorization(self, enabled: bool) -> None:
+        self._bracket_colorization = enabled
+        for i in range(self.count()):
+            editor = self.editor_at(i)
+            if editor is not None:
+                editor.set_bracket_colorization(enabled)
+
+    def adjust_font_size(self, delta: int) -> None:
+        self.set_font_size(self._font_size + delta)
+
+    def set_font_size(self, size: int) -> None:
+        clamped = max(7, min(36, size))
+        if clamped == self._font_size:
+            return
+        self._font_size = clamped
+        for i in range(self.count()):
+            editor = self.editor_at(i)
+            if editor is not None:
+                editor.set_font_size(clamped)
+        self.font_size_changed.emit(clamped)
+
+    def _refresh_tab_icons(self) -> None:
+        current = self.currentIndex()
+        for i in range(self.count()):
+            editor = self.editor_at(i)
+            is_code = editor is not None and editor.doc_meta.language != "Plain Text"
+            kind = "code" if is_code else "file"
+            color = (
+                self._palette.tab_active_text
+                if i == current
+                else self._palette.tab_inactive_text
+            )
+            self.setTabIcon(i, create_outline_icon(kind, color, 15))
+
+    def _sync_tab_metadata(self, editor: CodeEditor) -> None:
+        index = self.indexOf(editor)
+        if index == -1:
+            return
+        self.setTabText(index, editor.doc_meta.title)
+        if editor.doc_meta.path:
+            self.setTabToolTip(index, str(editor.doc_meta.path))
+        self._refresh_tab_icons()
+        if editor is self.current_editor():
+            self.active_editor_changed.emit(editor)
+
+    def _relay_cursor_info(self, editor: CodeEditor, line: int, col: int) -> None:
+        if editor is self.current_editor():
+            self.cursor_info_changed.emit(line, col)
+
+    def _on_current_tab_changed(self, _index: int) -> None:
+        self._refresh_tab_icons()
+        editor = self.current_editor()
+        self.active_editor_changed.emit(editor)
+        if editor is not None:
+            line, col = editor.cursor_line_column()
+            self.cursor_info_changed.emit(line, col)

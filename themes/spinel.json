@@ -1,0 +1,43 @@
+{
+  "name": "Spinel",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#252525",
+    "menu_bg": "#252525",
+    "menu_hover": "#353535",
+    "sidebar_bg": "#262626",
+    "sidebar_hover": "#313131",
+    "sidebar_selected": "#3d3a47",
+    "sidebar_input_bg": "#1d1d1d",
+    "sidebar_input_border": "#383838",
+    "sidebar_divider": "#323232",
+    "editor_bg": "#2f2f2f",
+    "editor_active_line": "#3b3b3b",
+    "editor_selection": "#4b4b4b",
+    "gutter_bg": "#2f2f2f",
+    "tab_bar_bg": "#1c1c1c",
+    "tab_inactive_bg": "#1c1c1c",
+    "tab_inactive_hover": "#282828",
+    "tab_active_bg": "#2f2f2f",
+    "tab_active_text": "#e4e0fa",
+    "tab_inactive_text": "#8b879e",
+    "status_bar_bg": "#252525",
+    "border": "#1b1b1b",
+    "text_primary": "#d1ccf1",
+    "text_secondary": "#a9a4c4",
+    "text_muted": "#7e7a94",
+    "gutter_text": "#7c7890",
+    "gutter_active_text": "#d1ccf1",
+    "accent": "#c97be4"
+  },
+  "syntax": {
+    "keyword": "#f28b82",
+    "string": "#a5d6a7",
+    "comment": "#8c889e",
+    "number": "#f6c177",
+    "function": "#9ccfd8",
+    "type": "#c4a7e7",
+    "tag": "#eb6f92",
+    "attribute": "#f6c177"
+  }
+}

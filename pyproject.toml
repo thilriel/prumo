@@ -1,0 +1,12 @@
+[project]
+name = "prumo"
+version = "0.1.0"
+description = "Lightweight native cross-platform code editor built with Python and PySide6"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "PySide6>=6.6.0",
+]
+
+[project.scripts]
+prumo = "prumo.app:run"

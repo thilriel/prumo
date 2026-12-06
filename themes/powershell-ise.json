@@ -1,0 +1,43 @@
+{
+  "name": "PowerShell ISE",
+  "type": "light",
+  "colors": {
+    "window_bg": "#f0f0f0",
+    "menu_bg": "#f0f0f0",
+    "menu_hover": "#dde4ec",
+    "sidebar_bg": "#f3f3f3",
+    "sidebar_hover": "#e5ebf1",
+    "sidebar_selected": "#cce0f5",
+    "sidebar_input_bg": "#ffffff",
+    "sidebar_input_border": "#c5c9cf",
+    "sidebar_divider": "#dcdcdc",
+    "editor_bg": "#ffffff",
+    "editor_active_line": "#f5f8fc",
+    "editor_selection": "#add6ff",
+    "gutter_bg": "#ffffff",
+    "tab_bar_bg": "#e3e6ea",
+    "tab_inactive_bg": "#e3e6ea",
+    "tab_inactive_hover": "#d5dae0",
+    "tab_active_bg": "#ffffff",
+    "tab_active_text": "#000000",
+    "tab_inactive_text": "#596068",
+    "status_bar_bg": "#e8eaed",
+    "border": "#cccccc",
+    "text_primary": "#000000",
+    "text_secondary": "#333333",
+    "text_muted": "#707070",
+    "gutter_text": "#787878",
+    "gutter_active_text": "#000000",
+    "accent": "#00008b"
+  },
+  "syntax": {
+    "keyword": "#00008b",
+    "string": "#8b0000",
+    "comment": "#006400",
+    "number": "#800080",
+    "function": "#0000ff",
+    "type": "#008080",
+    "tag": "#8b0000",
+    "attribute": "#00008b"
+  }
+}

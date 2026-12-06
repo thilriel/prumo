@@ -1,0 +1,43 @@
+{
+  "name": "Potatismos",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#1e1f22",
+    "menu_bg": "#23252a",
+    "menu_hover": "#31343b",
+    "sidebar_bg": "#222429",
+    "sidebar_hover": "#2c2f36",
+    "sidebar_selected": "#2e436e",
+    "sidebar_input_bg": "#18191c",
+    "sidebar_input_border": "#363940",
+    "sidebar_divider": "#2e3036",
+    "editor_bg": "#2b2b2b",
+    "editor_active_line": "#323438",
+    "editor_selection": "#214283",
+    "gutter_bg": "#2b2b2b",
+    "tab_bar_bg": "#18191c",
+    "tab_inactive_bg": "#18191c",
+    "tab_inactive_hover": "#23252a",
+    "tab_active_bg": "#2b2b2b",
+    "tab_active_text": "#eceef2",
+    "tab_inactive_text": "#7f848e",
+    "status_bar_bg": "#222429",
+    "border": "#18191c",
+    "text_primary": "#a9b7c6",
+    "text_secondary": "#9aa4b0",
+    "text_muted": "#727780",
+    "gutter_text": "#606366",
+    "gutter_active_text": "#a9b7c6",
+    "accent": "#cc7832"
+  },
+  "syntax": {
+    "keyword": "#cc7832",
+    "string": "#6a8759",
+    "comment": "#808080",
+    "number": "#6897bb",
+    "function": "#ffc66d",
+    "type": "#66b2b2",
+    "tag": "#e8bf6a",
+    "attribute": "#9876aa"
+  }
+}

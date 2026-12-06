@@ -1,0 +1,43 @@
+{
+  "name": "Atom One Light",
+  "type": "light",
+  "colors": {
+    "window_bg": "#eaeaea",
+    "menu_bg": "#eaeaea",
+    "menu_hover": "#dadbdc",
+    "sidebar_bg": "#f0f0f1",
+    "sidebar_hover": "#e4e5e7",
+    "sidebar_selected": "#d7dae0",
+    "sidebar_input_bg": "#ffffff",
+    "sidebar_input_border": "#d0d3d9",
+    "sidebar_divider": "#dcdfe4",
+    "editor_bg": "#fafafa",
+    "editor_active_line": "#f0f0f2",
+    "editor_selection": "#e5e5e6",
+    "gutter_bg": "#fafafa",
+    "tab_bar_bg": "#dfe0e2",
+    "tab_inactive_bg": "#dfe0e2",
+    "tab_inactive_hover": "#d3d5d9",
+    "tab_active_bg": "#fafafa",
+    "tab_active_text": "#23252a",
+    "tab_inactive_text": "#696c77",
+    "status_bar_bg": "#eaeaea",
+    "border": "#d0d3d9",
+    "text_primary": "#383a42",
+    "text_secondary": "#5c6068",
+    "text_muted": "#8c9099",
+    "gutter_text": "#9d9fa6",
+    "gutter_active_text": "#383a42",
+    "accent": "#4078f2"
+  },
+  "syntax": {
+    "keyword": "#a626a4",
+    "string": "#50a14f",
+    "comment": "#a0a1a7",
+    "number": "#986801",
+    "function": "#4078f2",
+    "type": "#c18401",
+    "tag": "#e45649",
+    "attribute": "#986801"
+  }
+}

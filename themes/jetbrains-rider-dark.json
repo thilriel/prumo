@@ -1,0 +1,43 @@
+{
+  "name": "JetBrains Rider Dark",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#262626",
+    "menu_bg": "#2b2b2b",
+    "menu_hover": "#383838",
+    "sidebar_bg": "#262626",
+    "sidebar_hover": "#323232",
+    "sidebar_selected": "#2e436e",
+    "sidebar_input_bg": "#1a1a1a",
+    "sidebar_input_border": "#3c3c3c",
+    "sidebar_divider": "#323232",
+    "editor_bg": "#1e1e1e",
+    "editor_active_line": "#26282e",
+    "editor_selection": "#214283",
+    "gutter_bg": "#1e1e1e",
+    "tab_bar_bg": "#151515",
+    "tab_inactive_bg": "#151515",
+    "tab_inactive_hover": "#222222",
+    "tab_active_bg": "#1e1e1e",
+    "tab_active_text": "#e6e6e6",
+    "tab_inactive_text": "#858585",
+    "status_bar_bg": "#262626",
+    "border": "#191919",
+    "text_primary": "#d0d0d0",
+    "text_secondary": "#a9b7c6",
+    "text_muted": "#787878",
+    "gutter_text": "#6b6b6b",
+    "gutter_active_text": "#d0d0d0",
+    "accent": "#6c95eb"
+  },
+  "syntax": {
+    "keyword": "#6c95eb",
+    "string": "#c9a26d",
+    "comment": "#85c46c",
+    "number": "#ed94c0",
+    "function": "#39cc8f",
+    "type": "#c191ff",
+    "tag": "#d688d4",
+    "attribute": "#66c3cc"
+  }
+}

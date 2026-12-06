@@ -1,0 +1,43 @@
+{
+  "name": "One Dark Pro Monokai Darker",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#181917",
+    "menu_bg": "#181917",
+    "menu_hover": "#272925",
+    "sidebar_bg": "#181917",
+    "sidebar_hover": "#242622",
+    "sidebar_selected": "#2e312b",
+    "sidebar_input_bg": "#121311",
+    "sidebar_input_border": "#2b2d28",
+    "sidebar_divider": "#242622",
+    "editor_bg": "#1e1f1c",
+    "editor_active_line": "#282a25",
+    "editor_selection": "#3c3f37",
+    "gutter_bg": "#1e1f1c",
+    "tab_bar_bg": "#121311",
+    "tab_inactive_bg": "#121311",
+    "tab_inactive_hover": "#1b1c19",
+    "tab_active_bg": "#1e1f1c",
+    "tab_active_text": "#f0f1ec",
+    "tab_inactive_text": "#7a7c73",
+    "status_bar_bg": "#161715",
+    "border": "#10110f",
+    "text_primary": "#dcdfe4",
+    "text_secondary": "#a6a9a0",
+    "text_muted": "#72756c",
+    "gutter_text": "#63665e",
+    "gutter_active_text": "#dcdfe4",
+    "accent": "#61afef"
+  },
+  "syntax": {
+    "keyword": "#f92672",
+    "string": "#98c379",
+    "comment": "#6c7065",
+    "number": "#d19a66",
+    "function": "#61afef",
+    "type": "#e5c07b",
+    "tag": "#e06c75",
+    "attribute": "#c678dd"
+  }
+}

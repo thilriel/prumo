@@ -1,0 +1,43 @@
+{
+  "name": "One Monokai",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#21252b",
+    "menu_bg": "#21252b",
+    "menu_hover": "#2c313a",
+    "sidebar_bg": "#21252b",
+    "sidebar_hover": "#2c313a",
+    "sidebar_selected": "#383e4a",
+    "sidebar_input_bg": "#181a1f",
+    "sidebar_input_border": "#323842",
+    "sidebar_divider": "#2c313a",
+    "editor_bg": "#282c34",
+    "editor_active_line": "#383e4a",
+    "editor_selection": "#3e4451",
+    "gutter_bg": "#282c34",
+    "tab_bar_bg": "#181a1f",
+    "tab_inactive_bg": "#181a1f",
+    "tab_inactive_hover": "#21252b",
+    "tab_active_bg": "#282c34",
+    "tab_active_text": "#f8f8f0",
+    "tab_inactive_text": "#7c8391",
+    "status_bar_bg": "#21252b",
+    "border": "#181a1f",
+    "text_primary": "#abb2bf",
+    "text_secondary": "#9da5b4",
+    "text_muted": "#676f7d",
+    "gutter_text": "#676f7d",
+    "gutter_active_text": "#f8f8f0",
+    "accent": "#61afef"
+  },
+  "syntax": {
+    "keyword": "#e06c75",
+    "string": "#e5c07b",
+    "comment": "#676f7d",
+    "number": "#d19a66",
+    "function": "#98c379",
+    "type": "#61afef",
+    "tag": "#e06c75",
+    "attribute": "#c678dd"
+  }
+}

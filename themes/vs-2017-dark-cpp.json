@@ -1,0 +1,43 @@
+{
+  "name": "2017 Dark Visual Studio C/C++",
+  "type": "dark",
+  "colors": {
+    "window_bg": "#252526",
+    "menu_bg": "#2d2d30",
+    "menu_hover": "#3e3e42",
+    "sidebar_bg": "#252526",
+    "sidebar_hover": "#2a2d2e",
+    "sidebar_selected": "#37373d",
+    "sidebar_input_bg": "#1b1b1c",
+    "sidebar_input_border": "#3c3c3c",
+    "sidebar_divider": "#303032",
+    "editor_bg": "#1e1e1e",
+    "editor_active_line": "#282828",
+    "editor_selection": "#264f78",
+    "gutter_bg": "#1e1e1e",
+    "tab_bar_bg": "#141414",
+    "tab_inactive_bg": "#141414",
+    "tab_inactive_hover": "#222224",
+    "tab_active_bg": "#1e1e1e",
+    "tab_active_text": "#ffffff",
+    "tab_inactive_text": "#858585",
+    "status_bar_bg": "#007acc",
+    "border": "#181818",
+    "text_primary": "#dcdcdc",
+    "text_secondary": "#cccccc",
+    "text_muted": "#858585",
+    "gutter_text": "#858585",
+    "gutter_active_text": "#dcdcdc",
+    "accent": "#569cd6"
+  },
+  "syntax": {
+    "keyword": "#569cd6",
+    "string": "#d69d85",
+    "comment": "#57a64a",
+    "number": "#b5cea8",
+    "function": "#dcdcaa",
+    "type": "#4ec9b0",
+    "tag": "#9b9b9b",
+    "attribute": "#9cdcfe"
+  }
+}
