@@ -55,6 +55,7 @@ MAX_RAINBOW_BRACKETS = 100_000
 BRACKET_RECOMPUTE_DEBOUNCE_CHARS = 100_000
 BRACKET_RECOMPUTE_DELAY_MS = 150
 MAX_FOLD_ANALYSIS_CHARS = 1_000_000
+MAX_WHITESPACE_RENDER_CHARS = 1_000_000
 
 
 class LineNumberArea(QWidget):
@@ -148,6 +149,7 @@ class CodeEditor(QPlainTextEdit):
         self.blockCountChanged.connect(self._update_line_number_area_width)
         self.updateRequest.connect(self._update_line_number_area)
         self.cursorPositionChanged.connect(self._on_cursor_position_changed)
+        self.selectionChanged.connect(self._on_selection_changed)
         self.modificationChanged.connect(self._on_modification_changed)
         self.textChanged.connect(self._on_text_changed)
         self.verticalScrollBar().valueChanged.connect(self._on_viewport_changed)
@@ -801,6 +803,77 @@ class CodeEditor(QPlainTextEdit):
                 break
         return cols
 
+    def _paint_selection_whitespace(self, painter: QPainter, clip: QRect) -> None:
+        """Draw space and tab markers only for characters inside the selection."""
+        cursor = self.textCursor()
+        if not cursor.hasSelection():
+            return
+        if self.document().characterCount() > MAX_WHITESPACE_RENDER_CHARS:
+            return
+
+        selection_start = cursor.selectionStart()
+        selection_end = cursor.selectionEnd()
+        space_w = self.fontMetrics().horizontalAdvance(" ")
+        if space_w <= 0:
+            return
+        tab_stop = self.tabStopDistance()
+        if tab_stop <= 0:
+            tab_stop = space_w * max(1, self.doc_meta.tab_size)
+
+        color = QColor(self._palette.text_secondary)
+        color.setAlpha(200)
+        painter.save()
+        painter.setPen(QPen(color, 1.0))
+        painter.setBrush(color)
+
+        block = self.firstVisibleBlock()
+        if not block.isValid():
+            return
+        geometry = self.blockBoundingGeometry(block).translated(self.contentOffset())
+        top = round(geometry.top())
+        height = round(self.blockBoundingRect(block).height())
+
+        while block.isValid() and top <= clip.bottom():
+            if block.isVisible() and top + height >= clip.top():
+                block_start = block.position()
+                text = block.text()
+                start = max(selection_start, block_start)
+                end = min(selection_end, block_start + len(text))
+                if end > start:
+                    layout = block.layout()
+                    if layout is not None and layout.lineCount() > 0:
+                        line = layout.lineAt(0)
+                        line_start = line.textStart()
+                        base_x = geometry.left()
+                        center_y = int(top + height / 2)
+                        for index in range(start - block_start, end - block_start):
+                            ch = text[index]
+                            if ch == " ":
+                                x, _edge = line.cursorToX(line_start + index)
+                                painter.drawEllipse(
+                                    QPoint(int(base_x + x + space_w / 2), center_y),
+                                    1,
+                                    1,
+                                )
+                            elif ch == "\t":
+                                x, _edge = line.cursorToX(line_start + index)
+                                width = tab_stop - (x % tab_stop) if tab_stop else space_w
+                                x1 = int(base_x + x) + 1
+                                x2 = int(base_x + x + width) - 2
+                                if x2 > x1:
+                                    painter.drawLine(x1, center_y, x2, center_y)
+                                    painter.drawLine(x2 - 3, center_y - 3, x2, center_y)
+                                    painter.drawLine(x2 - 3, center_y + 3, x2, center_y)
+
+            block = block.next()
+            geometry = self.blockBoundingGeometry(block).translated(
+                self.contentOffset()
+            )
+            top = round(geometry.top())
+            height = round(self.blockBoundingRect(block).height())
+
+        painter.restore()
+
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
@@ -935,6 +1008,9 @@ class CodeEditor(QPlainTextEdit):
                         if vp_rect.intersects(box):
                             painter.drawRect(box)
 
+        # 4. Space/tab markers, limited to characters inside the selection
+        self._paint_selection_whitespace(painter, event.rect())
+
         painter.end()
 
     def _on_cursor_position_changed(self) -> None:
@@ -942,6 +1018,9 @@ class CodeEditor(QPlainTextEdit):
         self._highlight_current_line()
         line, col = self.cursor_line_column()
         self.cursor_info_changed.emit(line, col)
+
+    def _on_selection_changed(self) -> None:
+        self.viewport().update()
 
     def _on_modification_changed(self, modified: bool) -> None:
         self.doc_meta.is_modified = modified
@@ -1043,17 +1122,12 @@ class CodeEditor(QPlainTextEdit):
             self._indent_selected_lines(unindent=True)
             return
 
-        # Tab -> block indent when multiple lines are selected, otherwise insert indent unit
+        # Tab -> block indent when there is a selection, otherwise insert indent unit
         if key == Qt.Key.Key_Tab and not mods:
-            cursor = self.textCursor()
-            if cursor.hasSelection():
-                doc = self.document()
-                start_blk = doc.findBlock(cursor.selectionStart())
-                end_blk = doc.findBlock(cursor.selectionEnd())
-                if start_blk != end_blk:
-                    self._indent_selected_lines(unindent=False)
-                    return
-            self.insertPlainText(self._indent_unit())
+            if self.textCursor().hasSelection():
+                self._indent_selected_lines(unindent=False)
+            else:
+                self.insertPlainText(self._indent_unit())
             return
 
         # Smart Backspace: delete matching empty pair at once (e.g. {}, [], (), "")
