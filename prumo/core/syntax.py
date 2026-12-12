@@ -10,6 +10,11 @@ from PySide6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat, QT
 from prumo.theme import DARK_PALETTE, ThemePalette
 
 
+# Syntax highlighting builds regex matches for every visible block. Skip it for
+# very large documents so opening them stays fast and memory usage bounded.
+MAX_SYNTAX_HIGHLIGHT_CHARS = 2_000_000
+
+
 def _make_format(color: str, bold: bool = False, italic: bool = False) -> QTextCharFormat:
     fmt = QTextCharFormat()
     fmt.setForeground(QColor(color))
@@ -286,6 +291,9 @@ class CodeSyntaxHighlighter(QSyntaxHighlighter):
             self._block_comment_end = QRegularExpression(r"\*/")
 
     def highlightBlock(self, text: str) -> None:
+        if self.document().characterCount() > MAX_SYNTAX_HIGHLIGHT_CHARS:
+            return
+
         for regex, fmt in self._rules:
             it = regex.globalMatch(text)
             while it.hasNext():

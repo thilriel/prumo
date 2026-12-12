@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -15,6 +16,7 @@ from PySide6.QtGui import (
     QPaintEvent,
     QPen,
     QResizeEvent,
+    QShowEvent,
     QTextCursor,
     QTextFormat,
     QWheelEvent,
@@ -41,6 +43,14 @@ AUTO_CLOSE_PAIRS: dict[str, str] = {
 }
 CLOSING_DELIMITERS: set[str] = {")", "]", "}"}
 QUOTE_CHARS: set[str] = {'"', "'", "`"}
+
+# Bracket analysis scans the whole document after edits, while rainbow-bracket
+# selections are cached for the visible viewport. These limits keep both the scan
+# and the tracked bracket set bounded for very large or bracket-dense files.
+MAX_BRACKET_ANALYSIS_CHARS = 1_000_000
+MAX_RAINBOW_BRACKETS = 100_000
+BRACKET_RECOMPUTE_DEBOUNCE_CHARS = 100_000
+BRACKET_RECOMPUTE_DELAY_MS = 150
 
 
 class LineNumberArea(QWidget):
@@ -86,6 +96,8 @@ class CodeEditor(QPlainTextEdit):
         self._bracket_depths: list[tuple[int, int]] = []
         self._pair_map: dict[int, int] = {}
         self._depth_map: dict[int, int] = {}
+        self._bracket_selections: list[QTextEdit.ExtraSelection] = []
+        self._bracket_selection_range: Optional[tuple[int, int]] = None
 
         self._setup_font()
         self.document().setDocumentMargin(0)
@@ -101,12 +113,17 @@ class CodeEditor(QPlainTextEdit):
             language=self.doc_meta.language,
             palette=self._palette,
         )
+        self._bracket_recompute_timer = QTimer(self)
+        self._bracket_recompute_timer.setSingleShot(True)
+        self._bracket_recompute_timer.setInterval(BRACKET_RECOMPUTE_DELAY_MS)
+        self._bracket_recompute_timer.timeout.connect(self._refresh_brackets_after_edit)
 
         self.blockCountChanged.connect(self._update_line_number_area_width)
         self.updateRequest.connect(self._update_line_number_area)
         self.cursorPositionChanged.connect(self._on_cursor_position_changed)
         self.modificationChanged.connect(self._on_modification_changed)
         self.textChanged.connect(self._on_text_changed)
+        self.verticalScrollBar().valueChanged.connect(self._on_viewport_changed)
 
         self._update_line_number_area_width(0)
         self._recompute_brackets()
@@ -200,6 +217,7 @@ class CodeEditor(QPlainTextEdit):
             self._palette.theme_type, seed_hue=self._bracket_seed_hue
         )
         self._highlighter.set_palette(palette)
+        self._bracket_selection_range = None
         self._highlight_current_line()
         self._line_number_area.update()
 
@@ -211,14 +229,94 @@ class CodeEditor(QPlainTextEdit):
             self.viewport().update()
 
     def _recompute_brackets(self) -> None:
+        self._bracket_selection_range = None
+        if self.document().characterCount() > MAX_BRACKET_ANALYSIS_CHARS:
+            self._pair_map = {}
+            self._depth_map = {}
+            self._bracket_depths = []
+            self._bracket_selections = []
+            return
+
         depths, pair_map, depth_map = analyze_brackets(
             self.toPlainText(), self.doc_meta.language
         )
         self._pair_map = pair_map
         self._depth_map = depth_map
-        self._bracket_depths = depths if self._bracket_colorization else []
+        self._bracket_depths = (
+            depths
+            if self._bracket_colorization and len(depths) <= MAX_RAINBOW_BRACKETS
+            else []
+        )
+
+    def _visible_character_range(self) -> tuple[int, int]:
+        """Return the character range covered by the visible viewport."""
+        viewport = self.viewport()
+        top_cursor = self.cursorForPosition(QPoint(0, 0))
+        bottom_cursor = self.cursorForPosition(
+            QPoint(viewport.width(), max(0, viewport.height() - 1))
+        )
+        start_block = top_cursor.block()
+        end_block = bottom_cursor.block()
+        return (
+            start_block.position(),
+            end_block.position() + end_block.length(),
+        )
+
+    def _rebuild_bracket_selections(self) -> None:
+        """Cache rainbow-bracket selections for visible blocks only."""
+        if (
+            not self._bracket_colorization
+            or not self._bracket_depths
+            or not self._bracket_colors
+        ):
+            self._bracket_selections = []
+            self._bracket_selection_range = None
+            return
+
+        visible_range = self._visible_character_range()
+        if visible_range == self._bracket_selection_range:
+            return
+        self._bracket_selection_range = visible_range
+
+        start, end = visible_range
+        left = bisect_left(self._bracket_depths, (start, -1))
+        right = bisect_right(self._bracket_depths, (end, 1 << 30))
+        doc_len = self.document().characterCount()
+        num_colors = len(self._bracket_colors)
+        selections: list[QTextEdit.ExtraSelection] = []
+        for pos, depth in self._bracket_depths[left:right]:
+            if 0 <= pos < doc_len - 1:
+                extra = QTextEdit.ExtraSelection()
+                extra.format.setForeground(self._bracket_colors[depth % num_colors])
+                cursor = self.textCursor()
+                cursor.setPosition(pos)
+                cursor.setPosition(pos + 1, QTextCursor.MoveMode.KeepAnchor)
+                extra.cursor = cursor
+                selections.append(extra)
+        self._bracket_selections = selections
+
+    def _on_viewport_changed(self, _value: int = 0) -> None:
+        previous_range = self._bracket_selection_range
+        self._rebuild_bracket_selections()
+        if self._bracket_selection_range != previous_range:
+            self._highlight_current_line()
 
     def _on_text_changed(self) -> None:
+        if self.document().characterCount() > BRACKET_RECOMPUTE_DEBOUNCE_CHARS:
+            # Defer the full-document scan while typing so keystrokes stay
+            # responsive in large files. Bracket decorations update on idle.
+            self._bracket_recompute_timer.start()
+            self._pair_map = {}
+            self._depth_map = {}
+            self._bracket_depths = []
+            self._bracket_selections = []
+            self._bracket_selection_range = None
+        else:
+            self._bracket_recompute_timer.stop()
+            self._recompute_brackets()
+        self._highlight_current_line()
+
+    def _refresh_brackets_after_edit(self) -> None:
         self._recompute_brackets()
         self._highlight_current_line()
 
@@ -304,6 +402,13 @@ class CodeEditor(QPlainTextEdit):
         self._line_number_area.setGeometry(
             QRect(cr.left(), cr.top(), self.line_number_area_width(), cr.height())
         )
+        if self._bracket_depths:
+            self._on_viewport_changed()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if self._bracket_depths:
+            self._on_viewport_changed()
 
     def paint_line_number_area(self, event: QPaintEvent) -> None:
         painter = QPainter(self._line_number_area)
@@ -429,17 +534,8 @@ class CodeEditor(QPlainTextEdit):
                 selections.append(extra)
 
         if self._bracket_colorization and self._bracket_depths and self._bracket_colors:
-            doc_len = self.document().characterCount()
-            num_colors = len(self._bracket_colors)
-            for pos, depth in self._bracket_depths:
-                if 0 <= pos < doc_len - 1:
-                    extra = QTextEdit.ExtraSelection()
-                    extra.format.setForeground(self._bracket_colors[depth % num_colors])
-                    c = self.textCursor()
-                    c.setPosition(pos)
-                    c.setPosition(pos + 1, QTextCursor.MoveMode.KeepAnchor)
-                    extra.cursor = c
-                    selections.append(extra)
+            self._rebuild_bracket_selections()
+            selections.extend(self._bracket_selections)
 
         # Highlight matching open/close pair when cursor is adjacent to (), [], {}, "", '', ``
         self._matched_pair: Optional[tuple[int, int]] = None
