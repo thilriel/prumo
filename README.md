@@ -9,6 +9,7 @@ A lightweight, native cross-platform code editor for **Linux** and **Windows**, 
 - **Code folding:** collapse and expand functions, classes, brace blocks, Python indentation blocks, Lua keyword blocks, and HTML/XML tags. Click gutter chevrons, use the **View** menu, or press `Ctrl+Shift+[` / `Ctrl+Shift+]`; fold/unfold all is also available.
 - **Whitespace markers:** selecting text displays spaces and tabs as visible markers inside the selection so trailing or unintended whitespace is easy to spot.
 - **Project management:** right-click context menu (create, rename, move, delete), drag-and-drop with drop target highlighting, automatic 1-second refresh, and optional **Git status colors** (ignored, modified, and added).
+- **Repository tab colors:** when a folder contains multiple repositories, files from each repository get a distinct tab color and icon tint so tabs are easy to tell apart. Toggle it from **Settings → Repository Tab Colors**.
 - **Code editing:**
   - Syntax highlighting for C, C++, D, C#, JavaScript/TypeScript, HTML, CSS, Java, Python, Lua, JSON, and more.
   - Native **`.editorconfig`** and **`.gitattributes`** support, with automatic **encoding** (`UTF-8`, `UTF-8 BOM`, `Latin-1`, `UTF-16`) and **line ending** (`LF`, `CRLF`, `CR`) detection and status bar display.

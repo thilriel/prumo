@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from prumo.core.document import Document
 from prumo.core.file_service import FileService
 from prumo.core.project_config import resolve_file_config
+from prumo.core.repo_colors import RepoColorResolver
 from prumo.core.search_service import (
     InvalidRegexError,
     SearchOptions,
@@ -52,6 +53,7 @@ class MainWindow(QMainWindow):
         self._theme_registry = theme_registry or ThemeRegistry()
         self._settings = settings or AppSettings()
         self._palette = palette or self._theme_registry.default_theme()
+        self._repo_color_resolver = RepoColorResolver()
 
         self.resize(1200, 760)
 
@@ -63,6 +65,7 @@ class MainWindow(QMainWindow):
             remember_last_folder=self._settings.remember_last_folder,
             remember_open_files=self._settings.remember_open_files,
             git_status_colors=self._settings.git_status_colors,
+            repo_tab_colors=self._settings.repo_tab_colors,
             parent=self,
         )
         self.setMenuBar(self._menu_bar)
@@ -81,6 +84,8 @@ class MainWindow(QMainWindow):
             palette=self._palette,
             bracket_colorization=self._settings.bracket_pair_colorization,
             font_size=self._settings.editor_font_size,
+            repo_colors_enabled=self._settings.repo_tab_colors,
+            repo_color_resolver=self._repo_color_resolver,
             parent=editor_container,
         )
         self._find_bar = FindReplaceBar(parent=editor_container)
@@ -148,6 +153,7 @@ class MainWindow(QMainWindow):
         self._menu_bar.remember_last_folder_toggled.connect(self.set_remember_last_folder)
         self._menu_bar.remember_open_files_toggled.connect(self.set_remember_open_files)
         self._menu_bar.git_status_colors_toggled.connect(self.set_git_status_colors)
+        self._menu_bar.repo_tab_colors_toggled.connect(self.set_repo_tab_colors)
 
         # Find & Replace bar
         self._find_bar.search_changed.connect(self._on_find_options_changed)
@@ -350,6 +356,8 @@ class MainWindow(QMainWindow):
         if folder.is_dir():
             resolved = folder.resolve()
             self._project_panel.set_project_folder(resolved)
+            self._repo_color_resolver.scan(resolved)
+            self._tabs.refresh_repo_colors()
             if not self._project_panel.isVisible():
                 self._project_panel.show()
             if self._settings.remember_last_folder:
@@ -592,6 +600,13 @@ class MainWindow(QMainWindow):
         self._settings.git_status_colors = enabled
         self._settings.save()
         self._project_panel.set_git_status_colors(enabled)
+
+    def set_repo_tab_colors(self, enabled: bool) -> None:
+        self._settings.repo_tab_colors = enabled
+        self._settings.save()
+        if enabled and self._project_panel.root_path is not None:
+            self._repo_color_resolver.scan(self._project_panel.root_path)
+        self._tabs.set_repo_colors_enabled(enabled)
 
     def _on_font_size_changed(self, size: int) -> None:
         self._settings.editor_font_size = size

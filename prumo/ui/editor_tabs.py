@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import QPoint, QSize, Qt, Signal
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QColor, QPainter
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QMenu,
@@ -20,9 +20,39 @@ from PySide6.QtWidgets import (
 )
 
 from prumo.core.document import Document
+from prumo.core.repo_colors import RepoColorResolver
 from prumo.theme import DARK_PALETTE, ThemePalette
 from prumo.ui.code_editor import CodeEditor
 from prumo.ui.file_icons import create_outline_icon
+
+
+class RepoTabBar(QTabBar):
+    """Tab bar that paints a color indicator for tabs belonging to a repository."""
+
+    def paintEvent(self, event) -> None:  # type: ignore[override]
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        current = self.currentIndex()
+        for index in range(self.count()):
+            raw_color = self.tabData(index)
+            if not raw_color:
+                continue
+            color = QColor(str(raw_color))
+            if not color.isValid():
+                continue
+            rect = self.tabRect(index)
+            if not rect.intersects(event.rect()):
+                continue
+            color.setAlpha(255 if index == current else 150)
+            painter.fillRect(
+                rect.left() + 7,
+                rect.bottom() - 2,
+                max(0, rect.width() - 14),
+                3,
+                color,
+            )
+        painter.end()
 
 
 class EditorTabsWidget(QTabWidget):
@@ -40,6 +70,8 @@ class EditorTabsWidget(QTabWidget):
         palette: ThemePalette = DARK_PALETTE,
         bracket_colorization: bool = True,
         font_size: Optional[int] = None,
+        repo_colors_enabled: bool = True,
+        repo_color_resolver: Optional[RepoColorResolver] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -49,8 +81,14 @@ class EditorTabsWidget(QTabWidget):
         self._bracket_colorization = bracket_colorization
         self._font_size = font_size if font_size is not None else self._palette.editor_font_size
         self._bracket_seed_hue = random.random()
+        self._repo_colors_enabled = repo_colors_enabled
+        self._repo_color_resolver = (
+            repo_color_resolver
+            if repo_color_resolver is not None
+            else RepoColorResolver()
+        )
 
-        tab_bar = QTabBar(self)
+        tab_bar = RepoTabBar(self)
         tab_bar.setObjectName("EditorTabBar")
         tab_bar.setExpanding(False)
         tab_bar.setMovable(True)
@@ -137,6 +175,7 @@ class EditorTabsWidget(QTabWidget):
         editor.font_size_delta_requested.connect(self.adjust_font_size)
 
         self.setCurrentIndex(index)
+        self._apply_repo_color(index, editor)
         self._refresh_tab_icons()
         editor.setFocus()
         return editor
@@ -276,6 +315,35 @@ class EditorTabsWidget(QTabWidget):
             if editor is not None:
                 editor.set_bracket_colorization(enabled)
 
+    def set_repo_colors_enabled(self, enabled: bool) -> None:
+        if self._repo_colors_enabled == enabled:
+            return
+        self._repo_colors_enabled = enabled
+        self.refresh_repo_colors()
+
+    def refresh_repo_colors(self) -> None:
+        """Recompute the repository color indicator for every open tab."""
+        for i in range(self.count()):
+            editor = self.editor_at(i)
+            if editor is not None:
+                self._apply_repo_color(i, editor)
+        self._refresh_tab_icons()
+        self.tabBar().update()
+
+    def _apply_repo_color(self, index: int, editor: CodeEditor) -> None:
+        path = editor.doc_meta.path
+        color = ""
+        if self._repo_colors_enabled and path is not None:
+            color = self._repo_color_resolver.color_for(path) or ""
+        self.tabBar().setTabData(index, color)
+
+        tooltip = str(path) if path is not None else ""
+        if color and path is not None:
+            repository = self._repo_color_resolver.repo_for(path)
+            if repository is not None:
+                tooltip = f"{tooltip}\nRepository: {repository.name}"
+        self.setTabToolTip(index, tooltip)
+
     def adjust_font_size(self, delta: int) -> None:
         self.set_font_size(self._font_size + delta)
 
@@ -296,10 +364,15 @@ class EditorTabsWidget(QTabWidget):
             editor = self.editor_at(i)
             is_code = editor is not None and editor.doc_meta.language != "Plain Text"
             kind = "code" if is_code else "file"
+            repo_color = self.tabBar().tabData(i)
             color = (
-                self._palette.tab_active_text
-                if i == current
-                else self._palette.tab_inactive_text
+                str(repo_color)
+                if repo_color
+                else (
+                    self._palette.tab_active_text
+                    if i == current
+                    else self._palette.tab_inactive_text
+                )
             )
             self.setTabIcon(i, create_outline_icon(kind, color, 15))
 
@@ -308,8 +381,7 @@ class EditorTabsWidget(QTabWidget):
         if index == -1:
             return
         self.setTabText(index, editor.doc_meta.title)
-        if editor.doc_meta.path:
-            self.setTabToolTip(index, str(editor.doc_meta.path))
+        self._apply_repo_color(index, editor)
         self._refresh_tab_icons()
         if editor is self.current_editor():
             self.active_editor_changed.emit(editor)

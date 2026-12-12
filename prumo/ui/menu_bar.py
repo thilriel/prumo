@@ -35,6 +35,7 @@ class EditorMenuBar(QMenuBar):
     remember_last_folder_toggled = Signal(bool)
     remember_open_files_toggled = Signal(bool)
     git_status_colors_toggled = Signal(bool)
+    repo_tab_colors_toggled = Signal(bool)
 
     def __init__(
         self,
@@ -44,6 +45,7 @@ class EditorMenuBar(QMenuBar):
         remember_last_folder: bool = True,
         remember_open_files: bool = True,
         git_status_colors: bool = True,
+        repo_tab_colors: bool = True,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -60,6 +62,7 @@ class EditorMenuBar(QMenuBar):
             remember_last_folder,
             remember_open_files,
             git_status_colors,
+            repo_tab_colors,
         )
 
     def _build_file_menu(self) -> None:
@@ -196,6 +199,7 @@ class EditorMenuBar(QMenuBar):
         remember_last_folder: bool,
         remember_open_files: bool,
         git_status_colors: bool,
+        repo_tab_colors: bool,
     ) -> None:
         settings_menu = self.addMenu("&Settings")
 
@@ -210,6 +214,12 @@ class EditorMenuBar(QMenuBar):
         git_colors_action.setChecked(git_status_colors)
         git_colors_action.toggled.connect(self.git_status_colors_toggled.emit)
         settings_menu.addAction(git_colors_action)
+
+        repo_colors_action = QAction("&Repository Tab Colors", self)
+        repo_colors_action.setCheckable(True)
+        repo_colors_action.setChecked(repo_tab_colors)
+        repo_colors_action.toggled.connect(self.repo_tab_colors_toggled.emit)
+        settings_menu.addAction(repo_colors_action)
 
         settings_menu.addSeparator()
 

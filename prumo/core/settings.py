@@ -26,6 +26,7 @@ class AppSettings:
     remember_last_folder: bool = True
     remember_open_files: bool = True
     git_status_colors: bool = True
+    repo_tab_colors: bool = True
     last_folder: Optional[str] = None
     last_open_files: list[str] = field(default_factory=list)
     last_active_file: Optional[str] = None
@@ -59,6 +60,7 @@ class AppSettings:
             remember_last_folder=bool(data.get("remember_last_folder", True)),
             remember_open_files=bool(data.get("remember_open_files", True)),
             git_status_colors=bool(data.get("git_status_colors", True)),
+            repo_tab_colors=bool(data.get("repo_tab_colors", True)),
             last_folder=data.get("last_folder") if isinstance(data.get("last_folder"), str) else None,
             last_open_files=open_files,
             last_active_file=(
