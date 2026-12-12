@@ -25,6 +25,10 @@ class EditorMenuBar(QMenuBar):
     find_prev_requested = Signal()
     toggle_project_panel_requested = Signal()
     reset_font_size_requested = Signal()
+    fold_current_requested = Signal()
+    unfold_current_requested = Signal()
+    fold_all_requested = Signal()
+    unfold_all_requested = Signal()
     theme_selected = Signal(str)
     reload_themes_requested = Signal()
     bracket_colorization_toggled = Signal(bool)
@@ -139,6 +143,26 @@ class EditorMenuBar(QMenuBar):
         reset_font_action.setShortcut(QKeySequence("Ctrl+0"))
         reset_font_action.triggered.connect(self.reset_font_size_requested.emit)
         view_menu.addAction(reset_font_action)
+
+        view_menu.addSeparator()
+
+        fold_current_action = QAction("&Fold Current Block", self)
+        fold_current_action.setShortcut(QKeySequence("Ctrl+Shift+["))
+        fold_current_action.triggered.connect(self.fold_current_requested.emit)
+        view_menu.addAction(fold_current_action)
+
+        unfold_current_action = QAction("&Unfold Current Block", self)
+        unfold_current_action.setShortcut(QKeySequence("Ctrl+Shift+]"))
+        unfold_current_action.triggered.connect(self.unfold_current_requested.emit)
+        view_menu.addAction(unfold_current_action)
+
+        fold_all_action = QAction("Fold A&ll", self)
+        fold_all_action.triggered.connect(self.fold_all_requested.emit)
+        view_menu.addAction(fold_all_action)
+
+        unfold_all_action = QAction("Unfold Al&l", self)
+        unfold_all_action.triggered.connect(self.unfold_all_requested.emit)
+        view_menu.addAction(unfold_all_action)
 
     def _build_themes_menu(self, theme_names: list[str], active_theme: str) -> None:
         self._themes_menu = self.addMenu("&Themes")

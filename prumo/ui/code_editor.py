@@ -12,9 +12,11 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QKeyEvent,
+    QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
+    QPolygon,
     QResizeEvent,
     QShowEvent,
     QTextCursor,
@@ -30,6 +32,7 @@ from prumo.core.bracket_colors import (
     generate_hsl_bracket_colors,
 )
 from prumo.core.document import Document
+from prumo.core.folding import FoldRegion, compute_fold_regions
 from prumo.core.syntax import CodeSyntaxHighlighter
 from prumo.theme import DARK_PALETTE, ThemePalette
 
@@ -51,20 +54,39 @@ MAX_BRACKET_ANALYSIS_CHARS = 1_000_000
 MAX_RAINBOW_BRACKETS = 100_000
 BRACKET_RECOMPUTE_DEBOUNCE_CHARS = 100_000
 BRACKET_RECOMPUTE_DELAY_MS = 150
+MAX_FOLD_ANALYSIS_CHARS = 1_000_000
 
 
 class LineNumberArea(QWidget):
-    """Left gutter rendering line numbers synchronized with the editor viewport."""
+    """Left gutter rendering line numbers and fold markers for the editor."""
+
+    FOLD_MARKER_WIDTH = 16
 
     def __init__(self, editor: "CodeEditor") -> None:
         super().__init__(editor)
         self._editor = editor
+        self.setMouseTracking(True)
 
     def sizeHint(self) -> QSize:
         return QSize(self._editor.line_number_area_width(), 0)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         self._editor.paint_line_number_area(event)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        if event.position().x() < self.width() - self.FOLD_MARKER_WIDTH:
+            return
+        line = self._editor.block_number_at_gutter_y(event.position().y())
+        if line >= 0 and self._editor.toggle_fold_at_line(line):
+            event.accept()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if event.position().x() >= self.width() - self.FOLD_MARKER_WIDTH:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+        else:
+            self.unsetCursor()
 
 
 class CodeEditor(QPlainTextEdit):
@@ -98,6 +120,11 @@ class CodeEditor(QPlainTextEdit):
         self._depth_map: dict[int, int] = {}
         self._bracket_selections: list[QTextEdit.ExtraSelection] = []
         self._bracket_selection_range: Optional[tuple[int, int]] = None
+        self._fold_regions: list[FoldRegion] = []
+        self._fold_regions_by_start: dict[int, FoldRegion] = {}
+        self._fold_region_keys: dict[FoldRegion, tuple[str, str, int]] = {}
+        self._collapsed_folds: set[tuple[str, str, int]] = set()
+        self._folds_hidden = False
 
         self._setup_font()
         self.document().setDocumentMargin(0)
@@ -209,6 +236,7 @@ class CodeEditor(QPlainTextEdit):
     def set_file_path(self, path: Optional[Path]) -> None:
         self.doc_meta.path = path
         self._highlighter.set_language(self.doc_meta.language)
+        self._recompute_folds()
         self.document_state_changed.emit()
 
     def apply_palette(self, palette: ThemePalette) -> None:
@@ -314,11 +342,156 @@ class CodeEditor(QPlainTextEdit):
         else:
             self._bracket_recompute_timer.stop()
             self._recompute_brackets()
+            self._recompute_folds()
         self._highlight_current_line()
 
     def _refresh_brackets_after_edit(self) -> None:
         self._recompute_brackets()
+        self._recompute_folds()
         self._highlight_current_line()
+
+    # --- Code Folding ---
+
+    def _fold_key(self, region: FoldRegion) -> tuple[str, str, int]:
+        return self._fold_region_keys.get(
+            region, (region.kind, region.header, 0)
+        )
+
+    def _recompute_folds(self) -> None:
+        if self.document().characterCount() > MAX_FOLD_ANALYSIS_CHARS:
+            self._fold_regions = []
+            self._fold_regions_by_start = {}
+            self._fold_region_keys = {}
+            self._collapsed_folds.clear()
+            self._apply_fold_visibility()
+            return
+
+        regions = compute_fold_regions(
+            self.toPlainText(),
+            self.doc_meta.language,
+            brace_pairs=self._pair_map,
+        )
+        self._fold_regions = regions
+        self._fold_regions_by_start = {}
+        self._fold_region_keys = {}
+        occurrences: dict[tuple[str, str], int] = {}
+        for region in regions:
+            self._fold_regions_by_start.setdefault(region.start_line, region)
+            base = (region.kind, region.header)
+            occurrence = occurrences.get(base, 0)
+            occurrences[base] = occurrence + 1
+            self._fold_region_keys[region] = (region.kind, region.header, occurrence)
+
+        available_keys = set(self._fold_region_keys.values())
+        self._collapsed_folds.intersection_update(available_keys)
+        self._apply_fold_visibility()
+
+    def _apply_fold_visibility(self) -> None:
+        collapsed = [
+            region
+            for region in self._fold_regions
+            if self._fold_key(region) in self._collapsed_folds
+        ]
+        if not collapsed and not self._folds_hidden:
+            self._line_number_area.update()
+            return
+
+        document = self.document()
+        block = document.firstBlock()
+        while block.isValid():
+            if not block.isVisible():
+                block.setVisible(True)
+                block.setLineCount(1)
+            block = block.next()
+
+        for region in collapsed:
+            for line_number in range(region.start_line + 1, region.end_line + 1):
+                block = document.findBlockByNumber(line_number)
+                if block.isValid():
+                    block.setVisible(False)
+                    block.setLineCount(0)
+
+        self._folds_hidden = bool(collapsed)
+        document.markContentsDirty(0, document.characterCount())
+        self._move_cursor_out_of_hidden_block()
+        self._line_number_area.update()
+        self.viewport().update()
+
+    def _move_cursor_out_of_hidden_block(self) -> None:
+        line_number = self.textCursor().blockNumber()
+        block = self.document().findBlockByNumber(line_number)
+        if not block.isValid() or block.isVisible():
+            return
+        for candidate in range(line_number, -1, -1):
+            block = self.document().findBlockByNumber(candidate)
+            if block.isValid() and block.isVisible():
+                self.setTextCursor(QTextCursor(block))
+                return
+
+    def _ensure_cursor_block_visible(self) -> None:
+        line_number = self.textCursor().blockNumber()
+        block = self.document().findBlockByNumber(line_number)
+        if not block.isValid() or block.isVisible():
+            return
+
+        changed = False
+        for region in self._fold_regions:
+            if (
+                region.start_line < line_number <= region.end_line
+                and self._fold_key(region) in self._collapsed_folds
+            ):
+                self._collapsed_folds.discard(self._fold_key(region))
+                changed = True
+        if changed:
+            self._apply_fold_visibility()
+
+    def _enclosing_region(self, line_number: int) -> Optional[FoldRegion]:
+        best: Optional[FoldRegion] = None
+        for region in self._fold_regions:
+            if region.start_line < line_number <= region.end_line:
+                if best is None or region.start_line > best.start_line:
+                    best = region
+        return best
+
+    def _region_for_line(self, line_number: int) -> Optional[FoldRegion]:
+        region = self._fold_regions_by_start.get(line_number)
+        if region is not None:
+            return region
+        return self._enclosing_region(line_number)
+
+    def toggle_fold_at_line(self, line_number: int) -> bool:
+        region = self._fold_regions_by_start.get(line_number)
+        if region is None:
+            return False
+        key = self._fold_key(region)
+        if key in self._collapsed_folds:
+            self._collapsed_folds.discard(key)
+        else:
+            self._collapsed_folds.add(key)
+        self._apply_fold_visibility()
+        return True
+
+    def fold_current_block(self) -> None:
+        region = self._region_for_line(self.textCursor().blockNumber())
+        if region is not None:
+            self._collapsed_folds.add(self._fold_key(region))
+            self._apply_fold_visibility()
+
+    def unfold_current_block(self) -> None:
+        region = self._region_for_line(self.textCursor().blockNumber())
+        if region is not None and self._fold_key(region) in self._collapsed_folds:
+            self._collapsed_folds.discard(self._fold_key(region))
+            self._apply_fold_visibility()
+
+    def fold_all(self) -> None:
+        self._collapsed_folds = {self._fold_key(region) for region in self._fold_regions}
+        self._apply_fold_visibility()
+
+    def unfold_all(self) -> None:
+        if not self._collapsed_folds and not self._folds_hidden:
+            return
+        self._collapsed_folds.clear()
+        self._apply_fold_visibility()
 
     def load_content(self, text: str, path: Optional[Path] = None) -> None:
         if path is not None:
@@ -368,6 +541,7 @@ class CodeEditor(QPlainTextEdit):
         if path is not None:
             self.doc_meta.path = path
             self._highlighter.set_language(self.doc_meta.language)
+            self._recompute_folds()
         self.document().setModified(False)
         self.doc_meta.is_modified = False
         self.document_state_changed.emit()
@@ -409,6 +583,21 @@ class CodeEditor(QPlainTextEdit):
         super().showEvent(event)
         if self._bracket_depths:
             self._on_viewport_changed()
+
+    def block_number_at_gutter_y(self, y: float) -> int:
+        """Return the document block whose gutter row contains the given y coordinate."""
+        block = self.firstVisibleBlock()
+        top = round(
+            self.blockBoundingGeometry(block).translated(self.contentOffset()).top()
+        )
+        bottom = top + round(self.blockBoundingRect(block).height())
+        while block.isValid() and top <= y:
+            if block.isVisible() and bottom >= y:
+                return block.blockNumber()
+            block = block.next()
+            top = bottom
+            bottom = top + round(self.blockBoundingRect(block).height())
+        return -1
 
     def paint_line_number_area(self, event: QPaintEvent) -> None:
         painter = QPainter(self._line_number_area)
@@ -452,6 +641,32 @@ class CodeEditor(QPlainTextEdit):
                     Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
                     str(block_number + 1),
                 )
+
+                region = self._fold_regions_by_start.get(block_number)
+                if region is not None:
+                    collapsed = self._fold_key(region) in self._collapsed_folds
+                    marker_color = QColor(
+                        self._palette.accent if collapsed else self._palette.gutter_text
+                    )
+                    center_x = self._line_number_area.width() - 8
+                    center_y = top + block_height // 2
+                    painter.save()
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(marker_color)
+                    if collapsed:
+                        points = [
+                            QPoint(center_x - 3, center_y - 4),
+                            QPoint(center_x + 3, center_y),
+                            QPoint(center_x - 3, center_y + 4),
+                        ]
+                    else:
+                        points = [
+                            QPoint(center_x - 4, center_y - 3),
+                            QPoint(center_x + 4, center_y - 3),
+                            QPoint(center_x, center_y + 3),
+                        ]
+                    painter.drawPolygon(QPolygon(points))
+                    painter.restore()
 
             block = block.next()
             top = bottom
@@ -656,6 +871,8 @@ class CodeEditor(QPlainTextEdit):
                 if (
                     open_block.isValid()
                     and close_block.isValid()
+                    and open_block.isVisible()
+                    and close_block.isVisible()
                     and close_block.blockNumber() > open_block.blockNumber()
                 ):
                     open_indent = self._leading_indent_columns(open_block.text())
@@ -721,6 +938,7 @@ class CodeEditor(QPlainTextEdit):
         painter.end()
 
     def _on_cursor_position_changed(self) -> None:
+        self._ensure_cursor_block_visible()
         self._highlight_current_line()
         line, col = self.cursor_line_column()
         self.cursor_info_changed.emit(line, col)

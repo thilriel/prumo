@@ -138,6 +138,10 @@ class MainWindow(QMainWindow):
         self._menu_bar.find_prev_requested.connect(self.find_prev_match)
         self._menu_bar.toggle_project_panel_requested.connect(self.toggle_project_panel)
         self._menu_bar.reset_font_size_requested.connect(self.reset_font_size)
+        self._menu_bar.fold_current_requested.connect(self.fold_current_block)
+        self._menu_bar.unfold_current_requested.connect(self.unfold_current_block)
+        self._menu_bar.fold_all_requested.connect(self.fold_all_blocks)
+        self._menu_bar.unfold_all_requested.connect(self.unfold_all_blocks)
         self._menu_bar.theme_selected.connect(self.apply_theme)
         self._menu_bar.reload_themes_requested.connect(self.reload_themes)
         self._menu_bar.bracket_colorization_toggled.connect(self.set_bracket_colorization)
@@ -522,6 +526,26 @@ class MainWindow(QMainWindow):
 
     def toggle_project_panel(self) -> None:
         self._project_panel.setVisible(not self._project_panel.isVisible())
+
+    def fold_current_block(self) -> None:
+        editor = self._tabs.current_editor()
+        if editor is not None:
+            editor.fold_current_block()
+
+    def unfold_current_block(self) -> None:
+        editor = self._tabs.current_editor()
+        if editor is not None:
+            editor.unfold_current_block()
+
+    def fold_all_blocks(self) -> None:
+        editor = self._tabs.current_editor()
+        if editor is not None:
+            editor.fold_all()
+
+    def unfold_all_blocks(self) -> None:
+        editor = self._tabs.current_editor()
+        if editor is not None:
+            editor.unfold_all()
 
     def apply_theme(self, theme_name: str) -> None:
         palette = self._theme_registry.get(theme_name)

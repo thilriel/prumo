@@ -6,6 +6,7 @@ A lightweight, native cross-platform code editor for **Linux** and **Windows**, 
 
 - **Clean, modular UI:** rounded top tabs, right-side **`Project`** panel with fast recursive file search (`Search files...`), color-coded circular file badges, folders-first sorting, and dotfile visibility (`.editorconfig`, `.gitattributes`, `.gitignore`, etc.).
 - **Tab management:** right-click a tab to **Close**, **Close Others**, **Close to the Right**, or **Close to the Left**.
+- **Code folding:** collapse and expand functions, classes, brace blocks, Python indentation blocks, Lua keyword blocks, and HTML/XML tags. Click gutter chevrons, use the **View** menu, or press `Ctrl+Shift+[` / `Ctrl+Shift+]`; fold/unfold all is also available.
 - **Project management:** right-click context menu (create, rename, move, delete), drag-and-drop with drop target highlighting, automatic 1-second refresh, and optional **Git status colors** (ignored, modified, and added).
 - **Code editing:**
   - Syntax highlighting for C, C++, D, C#, JavaScript/TypeScript, HTML, CSS, Java, Python, Lua, JSON, and more.
@@ -22,7 +23,7 @@ A lightweight, native cross-platform code editor for **Linux** and **Windows**, 
 prumo/
 ├── assets/          # Application icons (.png and .ico)
 ├── prumo/           # Application source code
-│   ├── core/        # Document model, I/O, Git, EditorConfig, search, settings, syntax
+│   ├── core/        # Document model, I/O, Git, EditorConfig, search, settings, syntax, folding
 │   ├── theme/       # Palette tokens, JSON theme loader, QSS builder
 │   └── ui/          # Decoupled Qt UI widgets
 ├── scripts/         # Cross-platform PyInstaller build & Linux install scripts
