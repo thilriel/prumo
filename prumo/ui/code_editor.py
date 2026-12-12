@@ -1105,6 +1105,49 @@ class CodeEditor(QPlainTextEdit):
             )
             self.setTextCursor(new_cursor)
 
+    def _delete_indentation_step(self, cursor: QTextCursor) -> bool:
+        """Remove leading whitespace back to the previous tab stop."""
+        if cursor.hasSelection():
+            return False
+
+        text = cursor.block().text()
+        col = cursor.positionInBlock()
+        if col <= 0:
+            return False
+
+        leading_len = len(text) - len(text.lstrip(" \t"))
+        if col > leading_len:
+            return False
+
+        tab_size = max(1, self.doc_meta.tab_size)
+        columns: list[int] = []
+        column = 0
+        for ch in text[:col]:
+            if ch == "\t":
+                column += tab_size - (column % tab_size)
+            else:
+                column += 1
+            columns.append(column)
+
+        target_column = ((columns[-1] - 1) // tab_size) * tab_size
+        index = col - 1
+        while index >= 0 and columns[index] > target_column:
+            index -= 1
+        remove_count = col - (index + 1)
+        if remove_count <= 0:
+            return False
+
+        cursor.beginEditBlock()
+        cursor.movePosition(
+            QTextCursor.MoveOperation.Left,
+            QTextCursor.MoveMode.KeepAnchor,
+            remove_count,
+        )
+        cursor.removeSelectedText()
+        cursor.endEditBlock()
+        self.setTextCursor(cursor)
+        return True
+
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
         text = event.text()
@@ -1134,6 +1177,8 @@ class CodeEditor(QPlainTextEdit):
         if key == Qt.Key.Key_Backspace and not mods:
             cursor = self.textCursor()
             if not cursor.hasSelection():
+                if self._delete_indentation_step(cursor):
+                    return
                 prev_ch, next_ch = self._char_around_cursor()
                 if prev_ch in AUTO_CLOSE_PAIRS and AUTO_CLOSE_PAIRS[prev_ch] == next_ch:
                     cursor.beginEditBlock()

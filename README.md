@@ -13,7 +13,7 @@ A lightweight, native cross-platform code editor for **Linux** and **Windows**, 
   - Syntax highlighting for C, C++, D, C#, JavaScript/TypeScript, HTML, CSS, Java, Python, Lua, JSON, and more.
   - Native **`.editorconfig`** and **`.gitattributes`** support, with automatic **encoding** (`UTF-8`, `UTF-8 BOM`, `Latin-1`, `UTF-16`) and **line ending** (`LF`, `CRLF`, `CR`) detection and status bar display.
   - Auto-closing pairs (`{}`, `[]`, `()`, `""`, `''`, `` `` ``), matching delimiter highlight, vertical indent & active scope guides, and toggleable **Rainbow Bracket Pairs (HSL)**.
-  - Context-aware auto-indentation (`Enter`), block indent/unindent (`Tab` / `Shift+Tab`), line duplication (`Ctrl+D`), and font zoom (`Ctrl+Scroll` / `Ctrl+0`).
+  - Context-aware auto-indentation (`Enter`), block indent/unindent (`Tab` / `Shift+Tab`), smart backspace in leading indentation (removes to the previous tab stop), line duplication (`Ctrl+D`), and font zoom (`Ctrl+Scroll` / `Ctrl+0`).
   - Large-file safeguards: expensive syntax highlighting, bracket analysis, and rainbow-bracket decorations are skipped above size limits to keep opening big files fast and memory-safe. Rainbow brackets render only visible lines, and bracket analysis is deferred while typing in large files.
   - VS Code–style Find & Replace (`Ctrl+F` / `Ctrl+H`) with *Match Case*, *Whole Word*, and *Regex*.
 - **JSON themes:** 11 built-in dark and light themes in `themes/` (**Potatismos** by default), live switching, and hot reload without restarting.
