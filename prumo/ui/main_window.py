@@ -156,6 +156,7 @@ class MainWindow(QMainWindow):
         # Tabs
         self._tabs.new_tab_requested.connect(self.new_file)
         self._tabs.close_tab_requested.connect(self.close_tab)
+        self._tabs.close_tabs_requested.connect(self.close_tabs)
         self._tabs.active_editor_changed.connect(self._on_active_editor_changed)
         self._tabs.cursor_info_changed.connect(self._status_bar.set_cursor_position)
         self._tabs.font_size_changed.connect(self._on_font_size_changed)
@@ -512,6 +513,12 @@ class MainWindow(QMainWindow):
             self.new_file()
         self._sync_file_watcher()
         return True
+
+    def close_tabs(self, indexes: list[int]) -> None:
+        """Close several tabs, stopping if the user cancels an unsaved-changes prompt."""
+        for index in sorted(indexes, reverse=True):
+            if not self.close_tab(index):
+                break
 
     def toggle_project_panel(self) -> None:
         self._project_panel.setVisible(not self._project_panel.isVisible())

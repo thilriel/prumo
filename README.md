@@ -5,6 +5,7 @@ A lightweight, native cross-platform code editor for **Linux** and **Windows**, 
 ## Features
 
 - **Clean, modular UI:** rounded top tabs, right-side **`Project`** panel with fast recursive file search (`Search files...`), color-coded circular file badges, folders-first sorting, and dotfile visibility (`.editorconfig`, `.gitattributes`, `.gitignore`, etc.).
+- **Tab management:** right-click a tab to **Close**, **Close Others**, **Close to the Right**, or **Close to the Left**.
 - **Project management:** right-click context menu (create, rename, move, delete), drag-and-drop with drop target highlighting, automatic 1-second refresh, and optional **Git status colors** (ignored, modified, and added).
 - **Code editing:**
   - Syntax highlighting for C, C++, D, C#, JavaScript/TypeScript, HTML, CSS, Java, Python, Lua, JSON, and more.

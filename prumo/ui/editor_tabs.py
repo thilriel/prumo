@@ -6,9 +6,11 @@ import random
 from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, Signal
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QHBoxLayout,
+    QMenu,
     QSizePolicy,
     QTabBar,
     QTabWidget,
@@ -29,6 +31,7 @@ class EditorTabsWidget(QTabWidget):
     active_editor_changed = Signal(object)  # CodeEditor | None
     cursor_info_changed = Signal(int, int)
     close_tab_requested = Signal(int)
+    close_tabs_requested = Signal(list)
     new_tab_requested = Signal()
     font_size_changed = Signal(int)
 
@@ -54,6 +57,8 @@ class EditorTabsWidget(QTabWidget):
         tab_bar.setElideMode(Qt.TextElideMode.ElideRight)
         tab_bar.setUsesScrollButtons(True)
         tab_bar.setIconSize(QSize(15, 15))
+        tab_bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        tab_bar.customContextMenuRequested.connect(self._show_tab_context_menu)
         self.setTabBar(tab_bar)
         self._style_scroll_buttons()
 
@@ -189,6 +194,53 @@ class EditorTabsWidget(QTabWidget):
         index = self.indexOf(editor)
         if index != -1:
             self.close_tab_requested.emit(index)
+
+    def _show_tab_context_menu(self, pos: QPoint) -> None:
+        index = self.tabBar().tabAt(pos)
+        if index == -1:
+            return
+        menu = self._build_tab_context_menu(index)
+        menu.exec(self.tabBar().mapToGlobal(pos))
+
+    def _build_tab_context_menu(self, index: int) -> QMenu:
+        menu = QMenu(self)
+
+        close_action = QAction("Close", menu)
+        close_action.triggered.connect(
+            lambda _checked=False, idx=index: self.close_tab_requested.emit(idx)
+        )
+        menu.addAction(close_action)
+
+        menu.addSeparator()
+
+        close_others_action = QAction("Close Others", menu)
+        close_others_action.setEnabled(self.count() > 1)
+        close_others_action.triggered.connect(
+            lambda _checked=False, idx=index: self.close_tabs_requested.emit(
+                [i for i in range(self.count()) if i != idx]
+            )
+        )
+        menu.addAction(close_others_action)
+
+        close_right_action = QAction("Close to the Right", menu)
+        close_right_action.setEnabled(index < self.count() - 1)
+        close_right_action.triggered.connect(
+            lambda _checked=False, idx=index: self.close_tabs_requested.emit(
+                list(range(idx + 1, self.count()))
+            )
+        )
+        menu.addAction(close_right_action)
+
+        close_left_action = QAction("Close to the Left", menu)
+        close_left_action.setEnabled(index > 0)
+        close_left_action.triggered.connect(
+            lambda _checked=False, idx=index: self.close_tabs_requested.emit(
+                list(range(0, idx))
+            )
+        )
+        menu.addAction(close_left_action)
+
+        return menu
 
     def _style_scroll_buttons(self) -> None:
         """Tag QTabBar's built-in left/right scroll buttons for segmented tab QSS styling."""
